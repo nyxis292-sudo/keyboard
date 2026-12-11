@@ -223,7 +223,7 @@ public class KeyboardService extends InputMethodService {
         String label = "", out = "";
         int act, icon, style;
         float w = 1;
-        boolean down, accent, lock;
+        boolean accent, lock;
         RectF r = new RectF();
     }
 
@@ -325,11 +325,6 @@ public class KeyboardService extends InputMethodService {
             c.drawColor(BG);
             for (ArrayList<Key> r : rows) for (Key k : r) {
                 if (k.act == SPACER) continue;
-                if (k.down) {
-                    p.setStyle(Paint.Style.FILL);
-                    p.setColor((HINT & 0xFFFFFF) | 0x47000000);
-                    c.drawRoundRect(k.r, 8 * d, 8 * d, p);
-                }
                 int col = (k.accent || k.act == ENTER) ? ACC : (k.style == 2 ? HINT : TX);
                 p.setColor(col);
                 if (k.icon > 0) icon(c, k);
@@ -410,10 +405,8 @@ public class KeyboardService extends InputMethodService {
         void release(int id) {
             Key k = pressed.get(id);
             if (k == null) return;
-            k.down = false;
             if (k.act == BACK) h.removeCallbacks(rep);
             pressed.remove(id);
-            invalidate();
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -424,9 +417,6 @@ public class KeyboardService extends InputMethodService {
                     Key k = hit(e.getX(i), e.getY(i));
                     if (k != null) {
                         pressed.put(e.getPointerId(i), k);
-                        k.down = true;
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        invalidate();
                         fire(k);
                         if (k.act == BACK) h.postDelayed(rep, 380);
                     }
@@ -438,9 +428,7 @@ public class KeyboardService extends InputMethodService {
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     h.removeCallbacks(rep);
-                    for (int j = 0; j < pressed.size(); j++) pressed.valueAt(j).down = false;
                     pressed.clear();
-                    invalidate();
                     break;
             }
             return true;
